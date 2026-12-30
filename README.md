@@ -1,3 +1,11 @@
+# Star-Lord-PHB-swift-file-system
+
+A fork of [Star-Lord-PHB/swift-file-system](https://github.com/Star-Lord-PHB/swift-file-system) 0.6.0, not finished: its code is still the original's. Not affiliated with Star-Lord-PHB.
+
+The original is the work of Star-Lord-PHB, under the MIT licence (`LICENSE`), and is available at the link above. Take the original until this fork is finished.
+
+## The original's README
+
 # Swift FileSystem
 
 [![Swift versions](https://img.shields.io/endpoint?url=https%3A%2F%2Fswiftpackageindex.com%2Fapi%2Fpackages%2FStar-Lord-PHB%2Fswift-file-system%2Fbadge%3Ftype%3Dswift-versions)](https://swiftpackageindex.com/Star-Lord-PHB/swift-file-system) [![Platforms](https://img.shields.io/endpoint?url=https%3A%2F%2Fswiftpackageindex.com%2Fapi%2Fpackages%2FStar-Lord-PHB%2Fswift-file-system%2Fbadge%3Ftype%3Dplatforms)](https://swiftpackageindex.com/Star-Lord-PHB/swift-file-system)
