@@ -1,6 +1,5 @@
 import SystemPackage
 import FileSystemCore
-import BasicContainers
 import PlatformCLib
 
 
@@ -174,11 +173,12 @@ extension CopyItemHandler {
         /// The handle of the dst directory on top of the stack.
         var stackTopDstDirHandle: UnsafeUnownedSystemHandle? {
             @_lifetime(borrow self) get {
-                func value(_ state: borrowing DirState) -> UnsafeUnownedSystemHandle {
-                    state.dstHandle.unownedHandle()
+                func value(_ state: borrowing DirState) -> UnsafeSystemHandle.SystemHandleType {
+                    state.dstHandle.unownedHandle().unsafeRawHandle
                 }
                 guard dirStack.isNotEmpty else { return nil }
-                return value(dirStack.stateStack[dirStack.stateStack.count - 1])
+                let raw = value(dirStack.stateStack[dirStack.stateStack.count - 1])
+                return _overrideLifetime(UnsafeUnownedSystemHandle(unowned: raw), borrowing: self)
             }
         }
 

@@ -1,8 +1,7 @@
-import SystemPackage
-private import struct DequeModule.Deque
+private import Deque
+private import Queue
 import SwiftFileSystem
-
-
+import SystemPackage
 
 /// A sequence for recursively traversing a directory and its subdirectories, yielding 
 /// ``DirectoryEntryRecursiveSequenceElement`` values.
@@ -65,7 +64,7 @@ extension AsyncDirectoryEntryRecursiveSequence {
         /// The executor for executing the IO operations
         public let executor: AsyncFileSystemExecutor
 
-        private var batch: Deque<Element> = .init()
+        private var batch: Queue<Element>.DoubleEnded = .init()
 
         private var prevEmittedElementIsDir: Bool = false
         private var prevEmittedElementPathLength: Int = 0
@@ -87,7 +86,7 @@ extension AsyncDirectoryEntryRecursiveSequence {
             self.executor = executor
             self.batchCount = batchCount
             self.syncIterator = syncIterator
-            batch.reserveCapacity(batchCount)
+            batch.reserve(minimum: .init(clamping: .init(UInt(batchCount))))
         }
 
 
@@ -134,14 +133,14 @@ extension AsyncDirectoryEntryRecursiveSequence {
                     case .none: fatalError("Unreachable")
                 }
 
-                while let element = batch.popFirst() {
+                while let element = batch.pop(from: .front) {
                     if element.path.components.count == iteratorPopTargetLength {
                         switch element {
                             case .leavingDir, .subTreeError: break
                             default: assertionFailure("Expected the element closing the skipped region, got \(element)")
                         }
                         if skipRequest == .skipCurrentDir {
-                            batch.prepend(.leavingDir(element.path, nil))
+                            batch.push(.leavingDir(element.path, nil), to: .front)
                         }
                         iteratorPopTargetLength = nil   // target reached, no need to pop the iterator
                         break
@@ -155,7 +154,7 @@ extension AsyncDirectoryEntryRecursiveSequence {
                 "The batch must be empty if the iterator needs to pop back to some level"
             )
 
-            if let entry = batch.popFirst() {
+            if let entry = batch.pop(from: .front) {
                 recordEmittedElement(entry)
                 return entry
             }
@@ -168,24 +167,24 @@ extension AsyncDirectoryEntryRecursiveSequence {
                         syncIterator.skipCurrentDir()
                         // here the batch must be empty, so we can throw the error directly without using pendingErr
                         switch try syncIterator.next() {
-                            case .none: 
-                                return
-                            case .entry, .entryError:
-                                preconditionFailure("Expected to skip a directory and and should not emit an entry element")
-                            case .some(let element) where element.path.components.count == iteratorPopTargetLength:
-                                if skipRequest == .skipCurrentDir {
-                                    batch.append(element)
-                                }
-                                break iteratorPopLoop
-                            case .leavingDir, .subTreeError:
-                                continue
+                        case .none:
+                            return
+                        case .entry, .entryError:
+                            preconditionFailure("Expected to skip a directory and and should not emit an entry element")
+                        case .some(let element) where element.path.components.count == iteratorPopTargetLength:
+                            if skipRequest == .skipCurrentDir {
+                                batch.push(element, to: .back)
+                            }
+                            break iteratorPopLoop
+                        case .leavingDir, .subTreeError:
+                            continue
                         }
                     }
                 }
                 do throws(PlatformError) {
                     for _ in 0 ..< max(batchCount - poppedCount, 1) {
                         guard let entry = try syncIterator.next() else { return }
-                        batch.append(entry)
+                        batch.push(entry, to: .back)
                     }
                 } catch {
                     pendingErr = error
@@ -194,7 +193,7 @@ extension AsyncDirectoryEntryRecursiveSequence {
             }
             .get(mappingCancellation: PlatformError.taskCancelled(operation: .readDirectory(rootPath)))
 
-            if let entry = batch.popFirst() {
+            if let entry = batch.pop(from: .front) {
                 recordEmittedElement(entry)
                 return entry
             } else if skipRequest == .skipCurrentDir {

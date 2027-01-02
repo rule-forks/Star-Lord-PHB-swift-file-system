@@ -4,6 +4,41 @@ A fork of [Star-Lord-PHB/swift-file-system](https://github.com/Star-Lord-PHB/swi
 
 The original is the work of Star-Lord-PHB, under the MIT licence (`LICENSE`), and is available at the link above. Take the original until this fork is finished.
 
+## Taking this fork
+
+Code written against the original builds against this fork when its manifest changes the lines below. The module and product names are the original's, the public API is the same, and the original's own tests pass against it, unchanged.
+
+```swift
+// The original
+.package(url: "https://github.com/Star-Lord-PHB/swift-file-system", from: "0.6.0")
+.product(name: "SwiftFileSystem", package: "swift-file-system")
+
+// This fork
+.package(url: "https://github.com/rule-forks/Star-Lord-PHB-swift-file-system", branch: "main")
+.product(name: "SwiftFileSystem", package: "Star-Lord-PHB-swift-file-system")
+```
+
+The fork takes `SystemPackage` from [rule-forks/swift-system](https://github.com/rule-forks/swift-system) instead of Apple's swift-system, and its queues from rule.codes' [queue](https://github.com/rule-codes/queue) and [deque](https://github.com/rule-codes/deque) instead of Apple's swift-collections. Where your package or another dependency also takes Apple's swift-system, set a mirror so that one package gives that module:
+
+```sh
+swift package config set-mirror --original https://github.com/apple/swift-system --mirror https://github.com/rule-forks/swift-system
+swift package config set-mirror --original https://github.com/apple/swift-system.git --mirror https://github.com/rule-forks/swift-system
+```
+
+It needs Swift 6.4, and on Apple platforms at least version 27, which your manifest then declares too. It is built and tested on Linux and macOS. The original's code for Windows and Android is still here, but this fork is not built or tested there, and the packages beneath it are not either. Name the branch `main`: there are no version tags until rule.codes' packages have theirs.
+
+## What is kept from Star-Lord-PHB/swift-file-system
+
+These folders are the original's code. A file in them that was changed, to stand on the packages above, is no longer byte for byte the original's.
+
+- `Sources/CFileSystem`: the C declarations of each system's calls
+- `Sources/PlatformCLib`: the import of each system's C library
+- `Sources/FileSystemCore`: the original's handles, system calls and metadata types, not yet moved onto rule.codes' kernel
+- `Sources/SwiftFileSystemCommon`: the types that both the synchronous and the asynchronous module give
+- `Sources/SwiftFileSystem`: the synchronous API, with the original's recursive copy, removal and traversal
+- `Sources/SwiftAsyncFileSystem`: the asynchronous API and its executor
+- `Sources/SwiftFileSystemFoundationCompat`: the bridges to Foundation's types
+
 ## The original's README
 
 # Swift FileSystem

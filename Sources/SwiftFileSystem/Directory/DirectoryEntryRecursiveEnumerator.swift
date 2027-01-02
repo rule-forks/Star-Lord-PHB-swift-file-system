@@ -2,7 +2,6 @@ import PlatformCLib
 import CFileSystem
 import SystemPackage
 
-import BasicContainers
 
 
 
@@ -91,19 +90,17 @@ package struct DirectoryEntryRecursiveEnumerator: ~Copyable {
     package var stackTopDirHandle: UnsafeUnownedSystemHandle? {
         @_lifetime(borrow self) get {
             #if canImport(WinSDK)
-            @_lifetime(borrow stream)
-            func handle(of stream: borrowing InternalFS.WindowsByHandleDirInfoStream) -> UnsafeUnownedSystemHandle {
-                stream.handle.unownedHandle()
-            }
-            guard !dirStreamStack.isEmpty else { return nil }
-            return _overrideLifetime(handle(of: dirStreamStack[dirStreamStack.count - 1]), borrowing: self)
+                func handle(of stream: borrowing InternalFS.WindowsByHandleDirInfoStream) -> UnsafeSystemHandle.SystemHandleType {
+                    stream.handle.unownedHandle().unsafeRawHandle
+                }
+                guard !dirStreamStack.isEmpty else { return nil }
+                return _overrideLifetime(UnsafeUnownedSystemHandle(unowned: handle(of: dirStreamStack[dirStreamStack.count - 1])), borrowing: self)
             #else
-            @_lifetime(borrow stream)
-            func handle(of stream: borrowing InternalFS.PosixDirectoryStream) -> UnsafeUnownedSystemHandle {
-                stream.handle
-            }
-            guard !dirStreamStack.isEmpty else { return nil }
-            return _overrideLifetime(handle(of: dirStreamStack[dirStreamStack.count - 1]), borrowing: self)
+                func handle(of stream: borrowing InternalFS.PosixDirectoryStream) -> UnsafeSystemHandle.SystemHandleType {
+                    stream.handle.unsafeRawHandle
+                }
+                guard !dirStreamStack.isEmpty else { return nil }
+                return _overrideLifetime(UnsafeUnownedSystemHandle(unowned: handle(of: dirStreamStack[dirStreamStack.count - 1])), borrowing: self)
             #endif
         }
     }

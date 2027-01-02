@@ -5,7 +5,7 @@
 //  Created by SerikaPHB  on 2026/8/23.
 //
 
-private import struct DequeModule.UniqueDeque
+private import Queue
 import struct FileSystemCore.PlatformError
 import class FileSystemCore.CancellationToken
 
@@ -37,7 +37,7 @@ public final class AsyncFileSystemExecutor: Sendable {
     
     fileprivate final class Storage {
         var state: State = .running
-        var tasks: UniqueDeque<CalledOnceExecutorTask> = .init()
+        var tasks: Queue<CalledOnceExecutorTask> = .init()
         var spawnedThreadCount: Int = 0
         var idleThreadCount: Int = 0
         var aliveThreadCount: Int = 0
@@ -177,7 +177,7 @@ public final class AsyncFileSystemExecutor: Sendable {
                     if storage.state == .stopped {
                         storage.aliveThreadCount -= 1
                         return nil as CalledOnceExecutorTask?
-                    } else if let task = storage.tasks.popFirst() {
+                    } else if let task = storage.tasks.dequeue() {
                         return task
                     }
 
@@ -207,7 +207,7 @@ public final class AsyncFileSystemExecutor: Sendable {
                 if storage.state == .stopped {
                     storage.aliveThreadCount -= 1
                     return nil as CalledOnceExecutorTask?
-                } else if let task = storage.tasks.popFirst() {
+                } else if let task = storage.tasks.dequeue() {
                     return task
                 }
 
@@ -222,7 +222,7 @@ public final class AsyncFileSystemExecutor: Sendable {
                     if storage.state == .stopped {
                         storage.aliveThreadCount -= 1
                         return nil as CalledOnceExecutorTask?
-                    } else if let tasks = storage.tasks.popFirst() {
+                    } else if let tasks = storage.tasks.dequeue() {
                         return tasks
                     } else if !signaled {
                         storage.aliveThreadCount -= 1
@@ -252,12 +252,14 @@ public final class AsyncFileSystemExecutor: Sendable {
 
         storage.withLock { storage, cond in
 
-            storage.tasks.append(task.take()!)
+            if let task = task.take() {
+                storage.tasks.enqueue(task)
+            }
 
             // A submitted task signals a waiting thread, but `idleThreadCount` is not decreased until that 
             // thread reacquires the lock, so spawn a thread whenever queued tasks outnumber the idle waiters 
             // rather than only at zero.
-            if storage.tasks.count > storage.idleThreadCount && storage.aliveThreadCount < maximumThreadCount {
+            if Int(clamping: storage.tasks.count) > storage.idleThreadCount && storage.aliveThreadCount < maximumThreadCount {
                 let threadName = Self.makeThreadName(label: label, id: storage.spawnedThreadCount)
                 let thread = Thread(name: threadName) { [atomicStorage = self.storage, idleTimeout] in
                     Self.elasticThreadTask(atomicStorage, idleTimeout)

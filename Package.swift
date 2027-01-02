@@ -5,7 +5,7 @@ import PackageDescription
 
 let package = Package(
     name: "swift-file-system",
-    platforms: [.macOS(.v10_15), .iOS(.v13), .watchOS(.v6), .tvOS(.v13)],
+    platforms: [.macOS("27.0"), .iOS("27.0"), .watchOS("27.0"), .tvOS("27.0"), .visionOS("27.0")],
     products: [
         // Products define the executables and libraries a package produces, making them visible to other packages.
         .library(
@@ -26,8 +26,9 @@ let package = Package(
         )
     ],
     dependencies: [
-        .package(url: "https://github.com/apple/swift-system.git", from: "1.7.2"),
-        .package(url: "https://github.com/apple/swift-collections.git", .upToNextMinor(from: "1.6.0")),
+        .package(url: "https://github.com/rule-forks/swift-system", branch: "main"),
+        .package(url: "https://github.com/rule-codes/deque", branch: "main"),
+        .package(url: "https://github.com/rule-codes/queue", branch: "main"),
         .package(url: "https://github.com/apple/swift-docc-plugin", from: "1.0.0"),
     ],
     targets: [
@@ -37,7 +38,6 @@ let package = Package(
             name: "SwiftFileSystem",
             dependencies: [
                 .product(name: "SystemPackage", package: "swift-system"),
-                .product(name: "BasicContainers", package: "swift-collections"),
                 "CFileSystem",
                 "PlatformCLib",
                 "FileSystemCore",
@@ -55,8 +55,8 @@ let package = Package(
             name: "SwiftAsyncFileSystem",
             dependencies: [
                 .product(name: "SystemPackage", package: "swift-system"),
-                .product(name: "BasicContainers", package: "swift-collections"),
-                .product(name: "DequeModule", package: "swift-collections"),
+                .product(name: "Deque", package: "deque"),
+                .product(name: "Queue", package: "queue"),
                 "CFileSystem",
                 "PlatformCLib",
                 "FileSystemCore",
@@ -76,7 +76,6 @@ let package = Package(
             name: "FileSystemCore", 
             dependencies: [
                 .product(name: "SystemPackage", package: "swift-system"),
-                .product(name: "BasicContainers", package: "swift-collections"),
                 "CFileSystem",
                 "PlatformCLib"
             ],

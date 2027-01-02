@@ -1,8 +1,7 @@
-import SystemPackage
-private import struct DequeModule.Deque
+private import Deque
+private import Queue
 import SwiftFileSystem
-
-
+import SystemPackage
 
 /// A file handle representing a directory.
 public struct AsyncDirectoryHandle
@@ -140,7 +139,7 @@ extension AsyncDirectoryHandle {
         /// The executor for executing the IO operations
         public let executor: AsyncFileSystemExecutor
 
-        private var batch: Deque<AsyncEntrySequence.Element> = .init()
+        private var batch: Queue<AsyncEntrySequence.Element>.DoubleEnded = .init()
         private var pendingErr: PlatformError?
         /// The number of entries to fetch in a single batch
         public let batchCount: Int
@@ -160,7 +159,7 @@ extension AsyncDirectoryHandle {
             self.executor = executor
             self.batchCount = batchCount
             self.syncIterator = syncIterator
-            batch.reserveCapacity(batchCount)
+            batch.reserve(minimum: .init(clamping: .init(UInt(batchCount))))
         }
 
 
@@ -172,7 +171,7 @@ extension AsyncDirectoryHandle {
                 throw .taskCancelled(operation: .readDirectory(rootPath))
             }
 
-            if let entry = batch.popFirst() {
+            if let entry = batch.pop(from: .front) {
                 return entry
             }
 
@@ -182,7 +181,7 @@ extension AsyncDirectoryHandle {
                 do throws(PlatformError) {
                     for _ in 0 ..< batchCount {
                         guard let entry = try syncIterator.next() else { return }
-                        batch.append(entry)
+                        batch.push(entry, to: .back)
                     }
                 } catch {
                     pendingErr = error
@@ -191,7 +190,7 @@ extension AsyncDirectoryHandle {
             }
             .get(mappingCancellation: PlatformError.taskCancelled(operation: .readDirectory(rootPath)))
 
-            if let entry = batch.popFirst() {
+            if let entry = batch.pop(from: .front) {
                 return entry
             } else if let pendingErr = pendingErr.take() {
                 throw pendingErr
